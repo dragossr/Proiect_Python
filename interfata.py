@@ -81,7 +81,7 @@ class AplicatieBancara:
         self.style = ttk.Style(self.root)
         self.style.theme_use("clam")
 
-        self.root.title("SimBank — Digital Banking")
+        self.root.title("MasterBank — Digital Banking")
         self.root.geometry("1120x700")
         self.root.minsize(960, 620)
 
@@ -310,7 +310,7 @@ class AplicatieBancara:
 
         tk.Label(
             top_bar,
-            text="●  SimBank",
+            text="●  MasterBank",
             bg=c["bg"],
             fg=c["accent"],
             font=("Segoe UI", 15, "bold"),
@@ -487,7 +487,7 @@ class AplicatieBancara:
         logo_box.pack(fill="x")
         tk.Label(
             logo_box,
-            text="●  SimBank",
+            text="●  MasterBank",
             bg=c["sidebar"],
             fg=c["accent"],
             font=("Segoe UI", 16, "bold"),
@@ -901,7 +901,7 @@ class AplicatieBancara:
 
         # Brand + Tip card
         canvas.create_text(
-            24, 28, text="SimBank", fill="#FFFFFF", anchor="w", font=("Segoe UI", 13, "bold")
+            24, 28, text="MasterBank", fill="#FFFFFF", anchor="w", font=("Segoe UI", 13, "bold")
         )
         canvas.create_text(
             w - 24, 28, text="DEBIT", fill="#93C5FD", anchor="e", font=("Segoe UI", 9, "bold")
