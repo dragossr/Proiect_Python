@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from administrator_utilizatori import AdminUtilizator
 from autentificare import Autentificare
+from economii import EconomiiBancare
 from operatiuni_bancare import OperatiuniBancare
 from rapoarte import RapoarteBancare
 
@@ -16,14 +17,17 @@ class TestBackendBancar(unittest.TestCase):
         self.admin = AdminUtilizator(self.fisier_test)
         self.auth = Autentificare(self.fisier_test)
         self.operatiuni = OperatiuniBancare(self.fisier_test)
+        self.economii = EconomiiBancare(self.fisier_test)
         self.rapoarte = RapoarteBancare(self.fisier_test)
 
-    def test_signup_si_persistenta(self):
+    def test_signup_persistenta_si_parola_criptata(self):
         u1 = self.admin.sign_up("Ion Popescu", "IonP", "parola123", 250.5)
         u2 = self.admin.sign_up("Maria Ionescu", "maria", "secret1", 0.0)
 
         self.assertEqual(u1.username, "ionp")
         self.assertEqual(u1.sold, 250.5)
+        self.assertNotEqual(u1.parola, "parola123")
+        self.assertTrue(u1.verifica_parola("parola123"))
         self.assertTrue(u1.iban.startswith("RO"))
         self.assertNotEqual(u1.iban, u2.iban)
 
@@ -69,6 +73,27 @@ class TestBackendBancar(unittest.TestCase):
         self.assertFalse(self.auth.este_autentificat())
         self.assertIsNone(self.auth.obtine_utilizator_curent())
 
+    def test_blocare_cont_si_schimbare_parola(self):
+        self.admin.sign_up("Ion Popescu", "ion", "parola123", 100.0)
+
+        for _ in range(3):
+            with self.assertRaises(ValueError):
+                self.auth.login("ion", "gresita")
+
+        with self.assertRaises(ValueError):
+            self.auth.login("ion", "parola123")
+
+        self.auth.deblocheaza_cont("ion")
+        self.auth.login("ion", "parola123")
+        self.auth.schimba_parola("ion", "parola123", "noua1234")
+        self.auth.logout()
+
+        with self.assertRaises(ValueError):
+            self.auth.login("ion", "parola123")
+
+        conectat = self.auth.login("ion", "noua1234")
+        self.assertEqual(conectat.username, "ion")
+
     def test_depunere_valida_si_invalida(self):
         self.admin.sign_up("Ion Popescu", "ion", "parola123", 100.0)
 
@@ -86,13 +111,17 @@ class TestBackendBancar(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.operatiuni.depunere("ion", "abc")
 
-    def test_retragere_valida(self):
-        self.admin.sign_up("Ion Popescu", "ion", "parola123", 200.0)
+    def test_retragere_valida_si_limita_zilnica(self):
+        self.admin.sign_up("Ion Popescu", "ion", "parola123", 500.0)
+        self.operatiuni.seteaza_limita_zilnica("ion", 100.0)
 
-        rezultat = self.operatiuni.retragere("ion", 80.5, "ATM")
-        self.assertEqual(rezultat.sold, 119.5)
-        self.assertEqual(len(rezultat.istoric), 1)
-        self.assertEqual(rezultat.istoric[0]["tip"], "RETRAGERE")
+        rezultat = self.operatiuni.retragere("ion", 80.0, "ATM")
+        self.assertEqual(rezultat.sold, 420.0)
+
+        with self.assertRaises(ValueError):
+            self.operatiuni.retragere("ion", 30.0, "ATM")
+
+        self.assertEqual(self.operatiuni.obtine_sold("ion"), 420.0)
 
     def test_retragere_peste_sold_respinsa_fara_modificari(self):
         self.admin.sign_up("Ion Popescu", "ion", "parola123", 100.0)
@@ -120,8 +149,12 @@ class TestBackendBancar(unittest.TestCase):
 
         self.assertEqual(self.operatiuni.obtine_sold("ion"), 350.0)
         self.assertEqual(self.operatiuni.obtine_sold("maria"), 250.0)
-        self.assertEqual(self.operatiuni.obtine_istoric("ion")[-1]["tip"], "TRANSFER_TRIMIS")
-        self.assertEqual(self.operatiuni.obtine_istoric("maria")[-1]["tip"], "TRANSFER_PRIMIT")
+        self.assertEqual(
+            self.operatiuni.obtine_istoric("ion")[-1]["tip"], "TRANSFER_TRIMIS"
+        )
+        self.assertEqual(
+            self.operatiuni.obtine_istoric("maria")[-1]["tip"], "TRANSFER_PRIMIT"
+        )
 
         with self.assertRaises(ValueError):
             self.operatiuni.transfer("ion", u1.iban, 10.0)
@@ -132,34 +165,71 @@ class TestBackendBancar(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.operatiuni.transfer("ion", u2.iban, 1000.0)
 
-    def test_rapoarte_sumar_filtrare_si_export_csv(self):
+    def test_plata_factura_si_beneficiari_salvati(self):
+        self.admin.sign_up("Ion Popescu", "ion", "parola123", 300.0)
+        u2 = self.admin.sign_up("Maria Ionescu", "maria", "parola456", 50.0)
+
+        actualizat = self.operatiuni.plata_factura("ion", "Enel", 120.0, "CL-99")
+        self.assertEqual(actualizat.sold, 180.0)
+        self.assertEqual(actualizat.istoric[-1]["tip"], "PLATA_FACTURA")
+
+        u_cu_ben = self.admin.adauga_beneficiar("ion", "Maria", u2.iban)
+        self.assertIn("Maria", u_cu_ben.beneficiari_salvati)
+
+        u_fara_ben = self.admin.sterge_beneficiar("ion", "Maria")
+        self.assertNotIn("Maria", u_fara_ben.beneficiari_salvati)
+
+    def test_economii_si_dobanda_lunara(self):
+        self.admin.sign_up("Ion Popescu", "ion", "parola123", 1000.0)
+
+        u = self.economii.depune_in_economii("ion", 600.0)
+        self.assertEqual(u.sold, 400.0)
+        self.assertEqual(u.sold_economii, 600.0)
+
+        dobanda = self.economii.simuleaza_dobanda_lunara("ion", rata_anuala=0.12)
+        self.assertEqual(dobanda, 6.0)
+
+        u = self.economii.retrage_din_economii("ion", 100.0)
+        self.assertEqual(u.sold, 500.0)
+        self.assertEqual(u.sold_economii, 506.0)
+
+        with self.assertRaises(ValueError):
+            self.economii.retrage_din_economii("ion", 1000.0)
+
+    def test_rapoarte_sumar_filtrare_cautare_si_export_csv(self):
         self.admin.sign_up("Ion Popescu", "ion", "parola123", 100.0)
         u2 = self.admin.sign_up("Maria Ionescu", "maria", "parola456", 50.0)
 
         self.operatiuni.depunere("ion", 200.0)
         self.operatiuni.retragere("ion", 50.0)
         self.operatiuni.transfer("ion", u2.iban, 40.0)
+        self.operatiuni.plata_factura("ion", "Digi", 30.0, "DG-12")
 
         sumar = self.rapoarte.sumar_cont("ion")
-        self.assertEqual(sumar["sold_curent"], 210.0)
-        self.assertEqual(sumar["numar_tranzactii"], 3)
+        self.assertEqual(sumar["sold_curent"], 180.0)
+        self.assertEqual(sumar["numar_tranzactii"], 4)
         self.assertEqual(sumar["total_depuneri"], 200.0)
         self.assertEqual(sumar["total_retrageri"], 50.0)
         self.assertEqual(sumar["total_transferuri_trimise"], 40.0)
-        self.assertEqual(sumar["flux_net"], 110.0)
+        self.assertEqual(sumar["total_facturi"], 30.0)
+        self.assertEqual(sumar["flux_net"], 80.0)
 
-        doar_depuneri = self.rapoarte.filtreaza_tranzactii("ion", tip="DEPUNERE")
-        self.assertEqual(len(doar_depuneri), 1)
+        rezultate_cautare = self.rapoarte.filtreaza_tranzactii(
+            "ion", cautare="digi"
+        )
+        self.assertEqual(len(rezultate_cautare), 1)
 
         with self.assertRaises(ValueError):
             self.rapoarte.filtreaza_tranzactii("ion", tip="TIP_GRESIT")
 
         with self.assertRaises(ValueError):
-            self.rapoarte.filtreaza_tranzactii("ion", data_start="2026-12-31", data_sfarsit="2026-01-01")
+            self.rapoarte.filtreaza_tranzactii(
+                "ion", data_start="2026-12-31", data_sfarsit="2026-01-01"
+            )
 
         raport_text = self.rapoarte.genereaza_raport_text("ion")
         self.assertIn("Ion Popescu", raport_text)
-        self.assertIn("210.00 RON", raport_text)
+        self.assertIn("180.00 RON", raport_text)
 
         cale_csv = os.path.join(self.director_temp.name, "extras.csv")
         self.rapoarte.exporta_extras_csv("ion", cale_csv)
@@ -167,7 +237,7 @@ class TestBackendBancar(unittest.TestCase):
 
         with open(cale_csv, "r", encoding="utf-8-sig") as f:
             randuri = list(csv.DictReader(f))
-        self.assertEqual(len(randuri), 3)
+        self.assertEqual(len(randuri), 4)
 
 
 if __name__ == "__main__":
