@@ -1,10 +1,10 @@
 import random
 from typing import Dict, List
+from stocare import incarca_json, salveaza_json
 from utilizator import UtilizatorBancar
-from stocare import salveaza_json, incarca_json
+
 
 class AdminUtilizator:
-
     def __init__(self, fisier_date: str = "date_bancare.json"):
         self.fisier_date = fisier_date
         self.utilizatori: Dict[str, UtilizatorBancar] = self._incarca_utilizatori()
@@ -12,13 +12,16 @@ class AdminUtilizator:
     def _incarca_utilizatori(self) -> Dict[str, UtilizatorBancar]:
         date_brute = incarca_json(self.fisier_date)
         return {
-            user: UtilizatorBancar.from_dict(info)
-            for user, info in date_brute.items()
+            username: UtilizatorBancar.from_dict(date)
+            for username, date in date_brute.items()
         }
 
     def _salveaza_utilizatori(self) -> None:
-        date_serializate = {user: obj.to_dict() for user, obj in self.utilizatori.items()}
-        salveaza_json(self.fisier_date, date_serializate)
+        date_de_salvat = {
+            username: utilizator.to_dict()
+            for username, utilizator in self.utilizatori.items()
+        }
+        salveaza_json(self.fisier_date, date_de_salvat)
 
     def _genereaza_iban_unic(self) -> str:
         ibanuri_existente = {u.iban for u in self.utilizatori.values()}
@@ -29,7 +32,14 @@ class AdminUtilizator:
             if iban_nou not in ibanuri_existente:
                 return iban_nou
 
-    def sign_up(self, nume_complet: str, username: str, parola: str, sold_initial: float = 0.0) -> UtilizatorBancar:
+    def sign_up(
+        self,
+        nume_complet: str,
+        username: str,
+        parola: str,
+        sold_initial: float = 0.0,
+    ) -> UtilizatorBancar:
+        self.utilizatori = self._incarca_utilizatori()
         username_curat = username.strip().lower()
 
         if not nume_complet.strip():
@@ -41,14 +51,16 @@ class AdminUtilizator:
         if sold_initial < 0:
             raise ValueError("Soldul inițial nu poate fi negativ.")
         if username_curat in self.utilizatori:
-            raise ValueError(f"Username-ul '{username_curat}' este deja folosit.")
+            raise ValueError("Acest username există deja.")
 
+        iban_unic = self._genereaza_iban_unic()
+        parola_criptata = UtilizatorBancar.hash_parola(parola)
         utilizator_nou = UtilizatorBancar(
             nume_complet=nume_complet,
             username=username_curat,
-            parola=parola,
-            iban=self._genereaza_iban_unic(),
-            sold=sold_initial
+            parola=parola_criptata,
+            iban=iban_unic,
+            sold=sold_initial,
         )
 
         self.utilizatori[username_curat] = utilizator_nou
@@ -56,4 +68,46 @@ class AdminUtilizator:
         return utilizator_nou
 
     def listeaza_utilizatori(self) -> List[UtilizatorBancar]:
+        self.utilizatori = self._incarca_utilizatori()
         return list(self.utilizatori.values())
+
+    def adauga_beneficiar(
+        self, username: str, nume_beneficiar: str, iban: str
+    ) -> UtilizatorBancar:
+        self.utilizatori = self._incarca_utilizatori()
+        username_curat = username.strip().lower()
+        nume_curat = nume_beneficiar.strip()
+        iban_curat = iban.strip().upper()
+
+        if username_curat not in self.utilizatori:
+            raise ValueError("Contul nu a fost găsit.")
+        if not nume_curat:
+            raise ValueError("Numele beneficiarului este obligatoriu.")
+        if len(iban_curat) < 10:
+            raise ValueError("IBAN-ul introdus nu este valid.")
+
+        utilizator = self.utilizatori[username_curat]
+        if iban_curat == utilizator.iban.upper():
+            raise ValueError("Nu poți salva propriul IBAN ca beneficiar.")
+
+        utilizator.beneficiari_salvati[nume_curat] = iban_curat
+        self._salveaza_utilizatori()
+        return utilizator
+
+    def sterge_beneficiar(
+        self, username: str, nume_beneficiar: str
+    ) -> UtilizatorBancar:
+        self.utilizatori = self._incarca_utilizatori()
+        username_curat = username.strip().lower()
+        nume_curat = nume_beneficiar.strip()
+
+        if username_curat not in self.utilizatori:
+            raise ValueError("Contul nu a fost găsit.")
+
+        utilizator = self.utilizatori[username_curat]
+        if nume_curat not in utilizator.beneficiari_salvati:
+            raise ValueError("Beneficiarul nu există în agendă.")
+
+        del utilizator.beneficiari_salvati[nume_curat]
+        self._salveaza_utilizatori()
+        return utilizator
