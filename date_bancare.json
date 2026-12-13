@@ -1,0 +1,44 @@
+{
+    "dragossr": {
+        "nume_complet": "Raileanu Dragos - Iulian",
+        "username": "dragossr",
+        "parola": "ad145551c8a895028cf27d66d31fd7bb145095c14e3b888cde1b51bc61990842",
+        "iban": "RO47SIMU6032417240257015",
+        "sold": 9.999999999999985e+17,
+        "istoric": [
+            {
+                "data": "2026-12-13 22:54:32",
+                "tip": "PLATA_FACTURA",
+                "suma": 100.0,
+                "detalii": "Factură Enel Energie (Cod: 785887576785)",
+                "sold_dupa": 9.999999999999999e+17
+            },
+            {
+                "data": "2026-12-13 22:54:46",
+                "tip": "PLATA_FACTURA",
+                "suma": 370.0,
+                "detalii": "Factură Digi (Cod: 836872821)",
+                "sold_dupa": 9.999999999999995e+17
+            },
+            {
+                "data": "2026-12-13 22:55:10",
+                "tip": "DEPUNERE",
+                "suma": 1000.0,
+                "detalii": "Depunere numerar",
+                "sold_dupa": 1.0000000000000005e+18
+            },
+            {
+                "data": "2026-12-13 22:55:45",
+                "tip": "RETRAGERE",
+                "suma": 2000.0,
+                "detalii": "Retragere numerar",
+                "sold_dupa": 9.999999999999985e+17
+            }
+        ],
+        "sold_economii": 0.0,
+        "limita_zilnica": 10000000000.0,
+        "incercari_esuate": 0,
+        "blocat": false,
+        "beneficiari_salvati": {}
+    }
+}
