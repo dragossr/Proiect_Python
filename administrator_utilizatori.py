@@ -28,7 +28,7 @@ class AdminUtilizator:
         while True:
             cifre_control = random.randint(10, 99)
             numar_cont = "".join(str(random.randint(0, 9)) for _ in range(16))
-            iban_nou = f"RO{cifre_control}SIMU{numar_cont}"
+            iban_nou = f"RO{cifre_control}MSTR{numar_cont}"
             if iban_nou not in ibanuri_existente:
                 return iban_nou
 
