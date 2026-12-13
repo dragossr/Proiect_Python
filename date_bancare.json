@@ -4,7 +4,7 @@
         "username": "dragossr",
         "parola": "ad145551c8a895028cf27d66d31fd7bb145095c14e3b888cde1b51bc61990842",
         "iban": "RO47SIMU6032417240257015",
-        "sold": 9.999999999999985e+17,
+        "sold": 9.999999979544986e+17,
         "istoric": [
             {
                 "data": "2026-12-13 22:54:32",
@@ -33,12 +33,98 @@
                 "suma": 2000.0,
                 "detalii": "Retragere numerar",
                 "sold_dupa": 9.999999999999985e+17
+            },
+            {
+                "data": "2026-12-13 23:28:13",
+                "tip": "RETRAGERE",
+                "suma": 20000000.0,
+                "detalii": "Retragere numerar",
+                "sold_dupa": 9.999999999799985e+17
+            },
+            {
+                "data": "2026-12-13 23:28:38",
+                "tip": "PLATA_FACTURA",
+                "suma": 1000000.0,
+                "detalii": "Factură Chirie (Cod: 10000)",
+                "sold_dupa": 9.999999999789985e+17
+            },
+            {
+                "data": "2026-12-13 23:29:00",
+                "tip": "DEPUNERE",
+                "suma": 500000.0,
+                "detalii": "Depunere numerar",
+                "sold_dupa": 9.999999999794985e+17
+            },
+            {
+                "data": "2026-12-13 23:29:27",
+                "tip": "DEPUNERE",
+                "suma": 300000000.0,
+                "detalii": "Depunere numerar",
+                "sold_dupa": 1.0000000002794985e+18
+            },
+            {
+                "data": "2026-12-13 23:29:42",
+                "tip": "RETRAGERE",
+                "suma": 25000000.0,
+                "detalii": "Retragere numerar",
+                "sold_dupa": 1.0000000002544986e+18
+            },
+            {
+                "data": "2026-12-13 23:29:59",
+                "tip": "RETRAGERE",
+                "suma": 2000000000.0,
+                "detalii": "Retragere numerar",
+                "sold_dupa": 9.999999982544986e+17
+            },
+            {
+                "data": "2026-12-13 23:30:22",
+                "tip": "ECONOMII_DEPUNERE",
+                "suma": 300000000.0,
+                "detalii": "Transfer către economii (Sold economii: 300000000.00 RON)",
+                "sold_dupa": 9.999999979544986e+17
+            },
+            {
+                "data": "2026-12-13 23:30:25",
+                "tip": "DOBANDA",
+                "suma": 1250000.0,
+                "detalii": "Dobândă lunară 5.0%/an (Sold economii: 301250000.00 RON)",
+                "sold_dupa": 9.999999979544986e+17
+            },
+            {
+                "data": "2026-12-13 23:30:29",
+                "tip": "DOBANDA",
+                "suma": 1255208.33,
+                "detalii": "Dobândă lunară 5.0%/an (Sold economii: 302505208.33 RON)",
+                "sold_dupa": 9.999999979544986e+17
+            },
+            {
+                "data": "2026-12-13 23:30:31",
+                "tip": "DOBANDA",
+                "suma": 1260438.37,
+                "detalii": "Dobândă lunară 5.0%/an (Sold economii: 303765646.70 RON)",
+                "sold_dupa": 9.999999979544986e+17
+            },
+            {
+                "data": "2026-12-13 23:30:36",
+                "tip": "DOBANDA",
+                "suma": 1265690.19,
+                "detalii": "Dobândă lunară 5.0%/an (Sold economii: 305031336.89 RON)",
+                "sold_dupa": 9.999999979544986e+17
+            },
+            {
+                "data": "2026-12-13 23:30:38",
+                "tip": "DOBANDA",
+                "suma": 1270963.9,
+                "detalii": "Dobândă lunară 5.0%/an (Sold economii: 306302300.79 RON)",
+                "sold_dupa": 9.999999979544986e+17
             }
         ],
-        "sold_economii": 0.0,
+        "sold_economii": 306302300.79,
         "limita_zilnica": 10000000000.0,
         "incercari_esuate": 0,
         "blocat": false,
-        "beneficiari_salvati": {}
+        "beneficiari_salvati": {},
+        "email": "",
+        "telefon": ""
     }
 }
