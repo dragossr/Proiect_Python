@@ -1,7 +1,7 @@
 from datetime import datetime
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, Optional
 from administrator_utilizatori import AdminUtilizator
 from autentificare import Autentificare
 from economii import EconomiiBancare
@@ -76,6 +76,7 @@ class AplicatieBancara:
         self.dark_mode = False
         self.pagina_curenta = "acasa"
         self.mod_auth = "login"
+        self._email_reset_activ: Optional[str] = None
         self._nav_butoane: Dict[str, tk.Button] = {}
 
         self.style = ttk.Style(self.root)
@@ -170,7 +171,7 @@ class AplicatieBancara:
         self, parinte: tk.Widget, padx: int = 20, pady: int = 18
     ) -> tk.Frame:
         c = self._c()
-        card = tk.Frame(
+        return tk.Frame(
             parinte,
             bg=c["card"],
             highlightbackground=c["border"],
@@ -178,7 +179,6 @@ class AplicatieBancara:
             padx=padx,
             pady=pady,
         )
-        return card
 
     def _creeaza_buton(
         self,
@@ -232,6 +232,7 @@ class AplicatieBancara:
         eticheta: str = "",
         show: str = "",
         valoare_initiala: str = "",
+        spatiu_jos: int = 12,
     ) -> tk.Entry:
         c = self._c()
         if eticheta:
@@ -251,7 +252,7 @@ class AplicatieBancara:
             padx=10,
             pady=7,
         )
-        wrap.pack(fill="x", pady=(0, 12))
+        wrap.pack(fill="x", pady=(0, spatiu_jos))
 
         entry = tk.Entry(
             wrap,
@@ -263,9 +264,29 @@ class AplicatieBancara:
             font=("Segoe UI", 10),
             show=show,
         )
-        entry.pack(fill="x")
+        entry.pack(side="left", fill="x", expand=True)
         if valoare_initiala:
             entry.insert(0, valoare_initiala)
+
+        if show:
+            stare = {"ascuns": True}
+            toggle = tk.Label(
+                wrap,
+                text="Arată",
+                bg=c["input_bg"],
+                fg=c["accent"],
+                font=("Segoe UI", 8, "bold"),
+                cursor="hand2",
+                padx=4,
+            )
+            toggle.pack(side="right", padx=(6, 0))
+
+            def comuta_vizibilitate(_e=None):
+                stare["ascuns"] = not stare["ascuns"]
+                entry.configure(show=show if stare["ascuns"] else "")
+                toggle.configure(text="Arată" if stare["ascuns"] else "Ascunde")
+
+            toggle.bind("<Button-1>", comuta_vizibilitate)
 
         entry.bind(
             "<FocusIn>", lambda _e: wrap.configure(highlightbackground=c["accent"])
@@ -298,7 +319,7 @@ class AplicatieBancara:
         return f"{valoare:,.2f}".replace(",", " ")
 
     # ==========================================================
-    # ECRAN AUTENTIFICARE / INREGISTRARE
+    # ECRAN AUTENTIFICARE / INREGISTRARE / RESETARE PAROLA
     # ==========================================================
     def afiseaza_ecran_autentificare(self) -> None:
         self._curata_widget(self.container)
@@ -326,8 +347,8 @@ class AplicatieBancara:
             font=("Segoe UI", 9, "bold"),
         ).pack(side="right")
 
-        card = self._creeaza_card(self.container, padx=32, pady=28)
-        card.place(relx=0.5, rely=0.52, anchor="center", width=410)
+        card = self._creeaza_card(self.container, padx=32, pady=24)
+        card.place(relx=0.5, rely=0.52, anchor="center", width=430)
 
         if self.mod_auth == "login":
             tk.Label(
@@ -343,15 +364,34 @@ class AplicatieBancara:
                 bg=c["card"],
                 fg=c["muted"],
                 font=("Segoe UI", 10),
-            ).pack(anchor="w", pady=(4, 22))
+            ).pack(anchor="w", pady=(4, 20))
 
-            self.entry_login_user = self._creeaza_input(card, "Username")
-            self.entry_login_pass = self._creeaza_input(card, "Parolă", show="•")
+            self.entry_login_user = self._creeaza_input(
+                card, "Username, Email sau Telefon"
+            )
+            self.entry_login_pass = self._creeaza_input(
+                card, "Parolă", show="•", spatiu_jos=6
+            )
             self.entry_login_pass.bind("<Return>", lambda _e: self._executa_login())
+
+            forgot_row = tk.Frame(card, bg=c["card"])
+            forgot_row.pack(fill="x", pady=(0, 14))
+            link_forgot = tk.Label(
+                forgot_row,
+                text="Ai uitat parola?",
+                bg=c["card"],
+                fg=c["accent"],
+                font=("Segoe UI", 9, "bold"),
+                cursor="hand2",
+            )
+            link_forgot.pack(side="right")
+            link_forgot.bind(
+                "<Button-1>", lambda _e: self._schimba_mod_auth("forgot")
+            )
 
             self._creeaza_buton(
                 card, "Conectare", self._executa_login, stil="primary", pady=11
-            ).pack(fill="x", pady=(6, 14))
+            ).pack(fill="x", pady=(0, 14))
 
             footer = tk.Frame(card, bg=c["card"])
             footer.pack(fill="x")
@@ -372,34 +412,57 @@ class AplicatieBancara:
             )
             link.pack(side="left", padx=(6, 0))
             link.bind("<Button-1>", lambda _e: self._schimba_mod_auth("signup"))
-        else:
+
+        elif self.mod_auth == "signup":
             tk.Label(
                 card,
                 text="Deschide cont nou",
                 bg=c["card"],
                 fg=c["fg"],
-                font=("Segoe UI", 20, "bold"),
+                font=("Segoe UI", 19, "bold"),
             ).pack(anchor="w")
             tk.Label(
                 card,
                 text="Primești instant un IBAN unic și card virtual.",
                 bg=c["card"],
                 fg=c["muted"],
-                font=("Segoe UI", 10),
-            ).pack(anchor="w", pady=(4, 18))
+                font=("Segoe UI", 9),
+            ).pack(anchor="w", pady=(3, 14))
 
-            self.entry_signup_nume = self._creeaza_input(card, "Nume complet")
-            self.entry_signup_user = self._creeaza_input(card, "Username")
+            self.entry_signup_nume = self._creeaza_input(
+                card, "Nume complet", spatiu_jos=9
+            )
+            self.entry_signup_email = self._creeaza_input(
+                card, "Email", spatiu_jos=9
+            )
+
+            rand_user_tel = tk.Frame(card, bg=c["card"])
+            rand_user_tel.pack(fill="x")
+            rand_user_tel.columnconfigure(0, weight=1)
+            rand_user_tel.columnconfigure(1, weight=1)
+
+            col_u = tk.Frame(rand_user_tel, bg=c["card"])
+            col_u.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+            self.entry_signup_user = self._creeaza_input(
+                col_u, "Username", spatiu_jos=9
+            )
+
+            col_t = tk.Frame(rand_user_tel, bg=c["card"])
+            col_t.grid(row=0, column=1, sticky="ew", padx=(6, 0))
+            self.entry_signup_telefon = self._creeaza_input(
+                col_t, "Telefon", spatiu_jos=9
+            )
+
             self.entry_signup_pass = self._creeaza_input(
-                card, "Parolă (min. 4 caractere)", show="•"
+                card, "Parolă (min. 4 caractere)", show="•", spatiu_jos=9
             )
             self.entry_signup_sold = self._creeaza_input(
-                card, "Sold inițial (RON)", valoare_initiala="0"
+                card, "Sold inițial (RON)", valoare_initiala="0", spatiu_jos=12
             )
 
             self._creeaza_buton(
-                card, "Creează cont", self._executa_signup, stil="primary", pady=11
-            ).pack(fill="x", pady=(4, 12))
+                card, "Creează cont", self._executa_signup, stil="primary", pady=10
+            ).pack(fill="x", pady=(0, 12))
 
             footer = tk.Frame(card, bg=c["card"])
             footer.pack(fill="x")
@@ -421,8 +484,89 @@ class AplicatieBancara:
             link.pack(side="left", padx=(6, 0))
             link.bind("<Button-1>", lambda _e: self._schimba_mod_auth("login"))
 
+        else:
+            tk.Label(
+                card,
+                text="Resetare parolă",
+                bg=c["card"],
+                fg=c["fg"],
+                font=("Segoe UI", 19, "bold"),
+            ).pack(anchor="w")
+
+            if self._email_reset_activ is None:
+                tk.Label(
+                    card,
+                    text="Introdu adresa de email asociată contului tău.",
+                    bg=c["card"],
+                    fg=c["muted"],
+                    font=("Segoe UI", 9),
+                ).pack(anchor="w", pady=(4, 18))
+
+                self.entry_reset_email = self._creeaza_input(card, "Email")
+                self.entry_reset_email.bind(
+                    "<Return>", lambda _e: self._executa_trimite_cod_reset()
+                )
+
+                self._creeaza_buton(
+                    card,
+                    "Trimite cod pe email",
+                    self._executa_trimite_cod_reset,
+                    stil="primary",
+                    pady=11,
+                ).pack(fill="x", pady=(4, 14))
+            else:
+                tk.Label(
+                    card,
+                    text=f"Am trimis un cod de 6 cifre către {self._email_reset_activ}",
+                    bg=c["card"],
+                    fg=c["muted"],
+                    font=("Segoe UI", 9),
+                    wraplength=350,
+                    justify="left",
+                ).pack(anchor="w", pady=(4, 16))
+
+                self.entry_reset_cod = self._creeaza_input(
+                    card, "Cod de verificare (6 cifre)", spatiu_jos=10
+                )
+                self.entry_reset_parola = self._creeaza_input(
+                    card, "Parolă nouă (min. 4 caractere)", show="•", spatiu_jos=14
+                )
+                self.entry_reset_parola.bind(
+                    "<Return>", lambda _e: self._executa_confirma_reset()
+                )
+
+                self._creeaza_buton(
+                    card,
+                    "Schimbă parola",
+                    self._executa_confirma_reset,
+                    stil="primary",
+                    pady=10,
+                ).pack(fill="x", pady=(0, 8))
+
+                self._creeaza_buton(
+                    card,
+                    "Retrimite codul",
+                    self._executa_retrimite_cod,
+                    stil="secondary",
+                    pady=8,
+                    font=("Segoe UI", 9, "bold"),
+                ).pack(fill="x", pady=(0, 12))
+
+            link_inapoi = tk.Label(
+                card,
+                text="← Înapoi la autentificare",
+                bg=c["card"],
+                fg=c["accent"],
+                font=("Segoe UI", 9, "bold"),
+                cursor="hand2",
+            )
+            link_inapoi.pack(anchor="w")
+            link_inapoi.bind("<Button-1>", lambda _e: self._schimba_mod_auth("login"))
+
     def _schimba_mod_auth(self, mod: str) -> None:
         self.mod_auth = mod
+        if mod != "forgot":
+            self._email_reset_activ = None
         self.afiseaza_ecran_autentificare()
 
     def _executa_login(self) -> None:
@@ -435,6 +579,19 @@ class AplicatieBancara:
             messagebox.showerror("Autentificare eșuată", str(err))
 
     def _executa_signup(self) -> None:
+        email = self.entry_signup_email.get().strip()
+        telefon = self.entry_signup_telefon.get().strip()
+        if not email:
+            messagebox.showerror(
+                "Eroare", "Adresa de email este obligatorie pentru conturile noi."
+            )
+            return
+        if not telefon:
+            messagebox.showerror(
+                "Eroare", "Numărul de telefon este obligatoriu pentru conturile noi."
+            )
+            return
+
         sold_text = self.entry_signup_sold.get().strip() or "0"
         try:
             sold_initial = float(sold_text)
@@ -449,15 +606,68 @@ class AplicatieBancara:
                 self.entry_signup_user.get(),
                 self.entry_signup_pass.get(),
                 sold_initial,
+                email=email,
+                telefon=telefon,
             )
             messagebox.showinfo(
                 "Cont creat cu succes",
-                f"Bun venit, {utilizator.nume_complet}!\n\nUsername: {utilizator.username}\nIBAN: {utilizator.iban}",
+                f"Bun venit la MasterBank, {utilizator.nume_complet}!\n\n"
+                f"Username: {utilizator.username}\n"
+                f"Email: {utilizator.email}\n"
+                f"Telefon: {utilizator.telefon}\n"
+                f"IBAN: {utilizator.iban}",
             )
             self.mod_auth = "login"
             self.afiseaza_ecran_autentificare()
         except ValueError as err:
             messagebox.showerror("Eroare înregistrare", str(err))
+
+    def _executa_trimite_cod_reset(self) -> None:
+        email = self.entry_reset_email.get().strip().lower()
+        try:
+            cod = self.auth.solicita_resetare_parola(email)
+            self._email_reset_activ = email
+            messagebox.showinfo(
+                "Email primit — MasterBank",
+                f"Către: {email}\nSubiect: Resetare parolă MasterBank\n\n"
+                f"Codul tău de verificare este: {cod}\n\n"
+                f"Introdu acest cod în aplicație pentru a seta o parolă nouă.",
+            )
+            self.afiseaza_ecran_autentificare()
+        except ValueError as err:
+            messagebox.showerror("Eroare resetare", str(err))
+
+    def _executa_retrimite_cod(self) -> None:
+        if not self._email_reset_activ:
+            return
+        try:
+            cod = self.auth.solicita_resetare_parola(self._email_reset_activ)
+            messagebox.showinfo(
+                "Email primit — MasterBank",
+                f"Către: {self._email_reset_activ}\n"
+                f"Noul tău cod de verificare este: {cod}",
+            )
+        except ValueError as err:
+            messagebox.showerror("Eroare", str(err))
+
+    def _executa_confirma_reset(self) -> None:
+        if not self._email_reset_activ:
+            return
+        try:
+            self.auth.reseteaza_parola_cu_cod(
+                self._email_reset_activ,
+                self.entry_reset_cod.get(),
+                self.entry_reset_parola.get(),
+            )
+            self._email_reset_activ = None
+            self.mod_auth = "login"
+            messagebox.showinfo(
+                "Parolă resetată",
+                "Parola a fost actualizată cu succes. Te poți autentifica acum cu noua parolă.",
+            )
+            self.afiseaza_ecran_autentificare()
+        except ValueError as err:
+            messagebox.showerror("Eroare resetare", str(err))
 
     # ==========================================================
     # SHELL PRINCIPAL (SIDEBAR + ZONA DE CONTINUT)
@@ -473,7 +683,6 @@ class AplicatieBancara:
         c = self._c()
         self.container.configure(bg=c["bg"])
 
-        # Sidebar stânga
         sidebar = tk.Frame(self.container, bg=c["sidebar"], width=230)
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
@@ -482,7 +691,6 @@ class AplicatieBancara:
             side="left", fill="y"
         )
 
-        # Logo
         logo_box = tk.Frame(sidebar, bg=c["sidebar"], padx=22, pady=24)
         logo_box.pack(fill="x")
         tk.Label(
@@ -500,7 +708,6 @@ class AplicatieBancara:
             font=("Segoe UI", 9),
         ).pack(anchor="w", pady=(2, 0))
 
-        # Meniu navigare
         nav_wrap = tk.Frame(sidebar, bg=c["sidebar"], padx=14)
         nav_wrap.pack(fill="x", pady=(6, 0))
         self._nav_butoane = {}
@@ -533,7 +740,6 @@ class AplicatieBancara:
             btn.pack(fill="x", pady=3)
             self._nav_butoane[cheie] = btn
 
-        # Footer sidebar
         footer_side = tk.Frame(sidebar, bg=c["sidebar"], padx=14, pady=18)
         footer_side.pack(side="bottom", fill="x")
 
@@ -555,7 +761,6 @@ class AplicatieBancara:
             font=("Segoe UI", 9, "bold"),
         ).pack(fill="x")
 
-        # Zona principală dreapta
         self.zona_continut = tk.Frame(self.container, bg=c["bg"], padx=28, pady=24)
         self.zona_continut.pack(side="left", fill="both", expand=True)
 
@@ -592,6 +797,7 @@ class AplicatieBancara:
 
     def _executa_logout(self) -> None:
         self.auth.logout()
+        self.mod_auth = "login"
         self.afiseaza_ecran_autentificare()
 
     # ==========================================================
@@ -601,7 +807,6 @@ class AplicatieBancara:
         c = self._c()
         prenume = utilizator.nume_complet.split()[0]
 
-        # Header salut
         header = tk.Frame(self.zona_continut, bg=c["bg"])
         header.pack(fill="x", pady=(0, 18))
 
@@ -620,7 +825,6 @@ class AplicatieBancara:
             font=("Segoe UI", 10),
         ).pack(anchor="w")
 
-        # Rândul 1: Sold + Acțiuni rapide (stânga) & Card Bancar Virtual (dreapta)
         rand_sus = tk.Frame(self.zona_continut, bg=c["bg"])
         rand_sus.pack(fill="x", pady=(0, 18))
         rand_sus.columnconfigure(0, weight=3)
@@ -674,7 +878,6 @@ class AplicatieBancara:
         )
         btn_copy.pack(side="left", padx=(10, 0))
 
-        # 4 acțiuni rapide circulare în stil Revolut
         actiuni_row = tk.Frame(card_sold, bg=c["card"])
         actiuni_row.pack(fill="x")
         actiuni = [
@@ -689,7 +892,6 @@ class AplicatieBancara:
                 actiuni_row, simbol, text_act, cmd
             ).grid(row=0, column=idx, sticky="n")
 
-        # Card Virtual desenat pe Canvas
         card_vizual_wrap = tk.Frame(rand_sus, bg=c["bg"])
         card_vizual_wrap.grid(row=0, column=1, sticky="nsew")
         canvas_card = tk.Canvas(
@@ -707,14 +909,12 @@ class AplicatieBancara:
             ),
         )
 
-        # Rândul 2: Ultimele tranzacții (stânga) + Economii & Limită zilnică (dreapta)
         rand_jos = tk.Frame(self.zona_continut, bg=c["bg"])
         rand_jos.pack(fill="both", expand=True)
         rand_jos.columnconfigure(0, weight=3)
         rand_jos.columnconfigure(1, weight=2)
         rand_jos.rowconfigure(0, weight=1)
 
-        # Tranzacții recente
         card_recente = self._creeaza_card(rand_jos, padx=22, pady=18)
         card_recente.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
 
@@ -750,13 +950,13 @@ class AplicatieBancara:
             ).pack(pady=40)
         else:
             for idx, tr in enumerate(ultimele):
-                self._rand_tranzactie(card_recente, tr, cu_separator=idx < len(ultimele) - 1)
+                self._rand_tranzactie(
+                    card_recente, tr, cu_separator=idx < len(ultimele) - 1
+                )
 
-        # Coloana dreapta jos: Economii + Limită zilnică
         col_dreapta = tk.Frame(rand_jos, bg=c["bg"])
         col_dreapta.grid(row=0, column=1, sticky="nsew")
 
-        # Mini-card Economii
         card_eco = self._creeaza_card(col_dreapta, padx=20, pady=18)
         card_eco.pack(fill="x", pady=(0, 14))
 
@@ -796,7 +996,6 @@ class AplicatieBancara:
             font=("Segoe UI", 9, "bold"),
         ).pack(fill="x")
 
-        # Mini-card Limită zilnică
         card_lim = self._creeaza_card(col_dreapta, padx=20, pady=18)
         card_lim.pack(fill="both", expand=True)
 
@@ -828,7 +1027,9 @@ class AplicatieBancara:
         def deseneaza_bara(event):
             bara.delete("all")
             w = max(event.width, 40)
-            _dreptunghi_rotunjit(bara, 0, 0, w, 10, r=5, fill=c["btn_sec"], outline="")
+            _dreptunghi_rotunjit(
+                bara, 0, 0, w, 10, r=5, fill=c["btn_sec"], outline=""
+            )
             if procent > 0:
                 culoare_bara = c["red"] if procent > 0.85 else c["accent"]
                 w_fill = max(w * procent, 12)
@@ -891,7 +1092,6 @@ class AplicatieBancara:
         _dreptunghi_rotunjit(
             canvas, 2, 2, w - 2, h - 2, r=20, fill=c["card_bank_bg"], outline=""
         )
-        # Accente geometrice discrete pe card
         canvas.create_oval(
             w - 130, -40, w + 40, 130, fill=c["card_bank_accent"], outline=""
         )
@@ -899,7 +1099,6 @@ class AplicatieBancara:
             w - 90, h - 90, w + 50, h + 50, fill="#1E293B", outline=""
         )
 
-        # Brand + Tip card
         canvas.create_text(
             24, 28, text="MasterBank", fill="#FFFFFF", anchor="w", font=("Segoe UI", 13, "bold")
         )
@@ -907,10 +1106,8 @@ class AplicatieBancara:
             w - 24, 28, text="DEBIT", fill="#93C5FD", anchor="e", font=("Segoe UI", 9, "bold")
         )
 
-        # Cip auriu
         _dreptunghi_rotunjit(canvas, 24, 66, 62, 92, r=6, fill="#EAB308", outline="")
 
-        # Număr card mascat (ultimele 4 cifre din IBAN)
         ultimele_4 = utilizator.iban[-4:] if len(utilizator.iban) >= 4 else "0000"
         canvas.create_text(
             24,
@@ -921,7 +1118,6 @@ class AplicatieBancara:
             font=("Consolas", 13, "bold"),
         )
 
-        # Titular
         canvas.create_text(
             24,
             h - 26,
@@ -931,7 +1127,6 @@ class AplicatieBancara:
             font=("Segoe UI", 9, "bold"),
         )
 
-        # Două cercuri suprapuse stil card bancar
         canvas.create_oval(w - 64, h - 42, w - 40, h - 18, fill="#EF4444", outline="")
         canvas.create_oval(w - 48, h - 42, w - 24, h - 18, fill="#F59E0B", outline="")
 
@@ -961,13 +1156,11 @@ class AplicatieBancara:
         row = tk.Frame(parinte, bg=c["card"], pady=7)
         row.pack(fill="x")
 
-        # Iconiță rotundă
         ic = tk.Canvas(row, width=36, height=36, bg=c["card"], highlightthickness=0)
         ic.pack(side="left", padx=(0, 12))
         ic.create_oval(1, 1, 35, 35, fill=badge_bg, outline="")
         ic.create_text(18, 18, text=simbol, fill=badge_fg, font=("Segoe UI", 12, "bold"))
 
-        # Detalii + Dată
         info = tk.Frame(row, bg=c["card"])
         info.pack(side="left", fill="x", expand=True)
 
@@ -992,7 +1185,6 @@ class AplicatieBancara:
             anchor="w",
         ).pack(anchor="w")
 
-        # Sumă + Sold după
         dreapta = tk.Frame(row, bg=c["card"])
         dreapta.pack(side="right", padx=(10, 0))
 
@@ -1019,7 +1211,7 @@ class AplicatieBancara:
             tk.Frame(parinte, bg=c["border"], height=1).pack(fill="x")
 
     # ==========================================================
-    # MODALE ACTIUNI RAPIDE (DEPUNERE, RETRAGERE, TRANSFER, FACTURA)
+    # MODALE ACTIUNI RAPIDE
     # ==========================================================
     def _creeaza_modal(self, titlu: str, subtitlu: str, h: int = 380) -> tk.Toplevel:
         c = self._c()
@@ -1060,7 +1252,6 @@ class AplicatieBancara:
 
         entry_suma = self._creeaza_input(modal.body, "Sumă (RON)")
 
-        # Sume rapide (+100, +500, +1000)
         chips = tk.Frame(modal.body, bg=c["card"])
         chips.pack(fill="x", pady=(0, 12))
         for val in ("100", "500", "1000"):
@@ -1234,7 +1425,7 @@ class AplicatieBancara:
         ).pack(fill="x", pady=(6, 0))
 
     # ==========================================================
-    # PAGINA 2: TRANZACTII (ISTORIC COMPLET + FILTRE)
+    # PAGINA 2: TRANZACTII
     # ==========================================================
     def _pagina_tranzactii(self, utilizator) -> None:
         c = self._c()
@@ -1247,14 +1438,12 @@ class AplicatieBancara:
             font=("Segoe UI", 22, "bold"),
         ).pack(anchor="w", pady=(0, 14))
 
-        # Bară filtre modernă
         card_filtre = self._creeaza_card(self.zona_continut, padx=16, pady=12)
         card_filtre.pack(fill="x", pady=(0, 14))
 
         row_f = tk.Frame(card_filtre, bg=c["card"])
         row_f.pack(fill="x")
 
-        # Căutare live
         search_wrap = tk.Frame(
             row_f,
             bg=c["input_bg"],
@@ -1304,7 +1493,6 @@ class AplicatieBancara:
             "<<ComboboxSelected>>", lambda _e: self._actualizeaza_lista_tranzactii()
         )
 
-        # Interval date opțional
         self.entry_data_start = self._mini_input_data(row_f, "De la (YYYY-MM-DD)")
         self.entry_data_sfarsit = self._mini_input_data(row_f, "Până la")
 
@@ -1328,7 +1516,6 @@ class AplicatieBancara:
             font=("Segoe UI", 9, "bold"),
         ).pack(side="left")
 
-        # Card scrollabil pentru listă
         card_lista = self._creeaza_card(self.zona_continut, padx=0, pady=0)
         card_lista.pack(fill="both", expand=True)
 
@@ -1461,7 +1648,7 @@ class AplicatieBancara:
         self._actualizeaza_lista_tranzactii()
 
     # ==========================================================
-    # PAGINA 3: ECONOMII (SEIF / VAULT)
+    # PAGINA 3: ECONOMII
     # ==========================================================
     def _pagina_economii(self, utilizator) -> None:
         c = self._c()
@@ -1474,7 +1661,6 @@ class AplicatieBancara:
             font=("Segoe UI", 22, "bold"),
         ).pack(anchor="w", pady=(0, 16))
 
-        # Hero Economii
         hero = self._creeaza_card(self.zona_continut, padx=26, pady=24)
         hero.pack(fill="x", pady=(0, 18))
 
@@ -1521,7 +1707,6 @@ class AplicatieBancara:
             pady=10,
         ).pack(anchor="w")
 
-        # 2 carduri acțiuni: Depune / Retrage
         grid_eco = tk.Frame(self.zona_continut, bg=c["bg"])
         grid_eco.pack(fill="x")
         grid_eco.columnconfigure(0, weight=1)
@@ -1618,7 +1803,6 @@ class AplicatieBancara:
             pady=8,
         ).pack(side="right")
 
-        # 3 KPI Cards sus
         kpi_row = tk.Frame(self.zona_continut, bg=c["bg"])
         kpi_row.pack(fill="x", pady=(0, 16))
         for i in range(3):
@@ -1640,7 +1824,6 @@ class AplicatieBancara:
                 card, text=val, bg=c["card"], fg=col, font=("Segoe UI", 18, "bold")
             ).pack(anchor="w", pady=(6, 0))
 
-        # Grafic + Detalii jos
         jos = tk.Frame(self.zona_continut, bg=c["bg"])
         jos.pack(fill="both", expand=True)
         jos.columnconfigure(0, weight=3)
@@ -1726,7 +1909,6 @@ class AplicatieBancara:
         zona_h = max(h - margine_sus - margine_jos, 40)
         slot = (w - 30) / len(date)
 
-        # Linii discrete de ghidaj
         for pas in (0.25, 0.5, 0.75, 1.0):
             y_linie = h - margine_jos - zona_h * pas
             canvas.create_line(
@@ -1808,7 +1990,6 @@ class AplicatieBancara:
         sus.columnconfigure(0, weight=1)
         sus.columnconfigure(1, weight=1)
 
-        # Limită zilnică
         card_lim = self._creeaza_card(sus, padx=22, pady=18)
         card_lim.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
         tk.Label(
@@ -1831,7 +2012,6 @@ class AplicatieBancara:
             card_lim, "Actualizează limita", self._executa_limita, stil="primary"
         ).pack(fill="x")
 
-        # Schimbare parolă
         card_par = self._creeaza_card(sus, padx=22, pady=18)
         card_par.grid(row=0, column=1, sticky="nsew", padx=(10, 0))
         tk.Label(
@@ -1851,7 +2031,6 @@ class AplicatieBancara:
             stil="secondary",
         ).pack(fill="x")
 
-        # Agendă beneficiari
         card_ag = self._creeaza_card(self.zona_continut, padx=22, pady=18)
         card_ag.pack(fill="both", expand=True)
         tk.Label(

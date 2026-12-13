@@ -38,9 +38,13 @@ class AdminUtilizator:
         username: str,
         parola: str,
         sold_initial: float = 0.0,
+        email: str = "",
+        telefon: str = "",
     ) -> UtilizatorBancar:
         self.utilizatori = self._incarca_utilizatori()
         username_curat = username.strip().lower()
+        email_curat = email.strip().lower()
+        telefon_curat = UtilizatorBancar.normalizeaza_telefon(telefon)
 
         if not nume_complet.strip():
             raise ValueError("Numele complet este obligatoriu.")
@@ -53,6 +57,23 @@ class AdminUtilizator:
         if username_curat in self.utilizatori:
             raise ValueError("Acest username există deja.")
 
+        if email_curat:
+            if "@" not in email_curat or "." not in email_curat.split("@")[-1]:
+                raise ValueError("Adresa de email nu este validă.")
+            if any(u.email == email_curat for u in self.utilizatori.values()):
+                raise ValueError("Acest email este deja asociat unui alt cont.")
+
+        if telefon_curat:
+            cifre = telefon_curat[1:] if telefon_curat.startswith("+") else telefon_curat
+            if not cifre.isdigit() or len(cifre) < 10 or len(cifre) > 15:
+                raise ValueError(
+                    "Numărul de telefon nu este valid (minim 10 cifre)."
+                )
+            if any(u.telefon == telefon_curat for u in self.utilizatori.values()):
+                raise ValueError(
+                    "Acest număr de telefon este deja asociat unui alt cont."
+                )
+
         iban_unic = self._genereaza_iban_unic()
         parola_criptata = UtilizatorBancar.hash_parola(parola)
         utilizator_nou = UtilizatorBancar(
@@ -61,6 +82,8 @@ class AdminUtilizator:
             parola=parola_criptata,
             iban=iban_unic,
             sold=sold_initial,
+            email=email_curat,
+            telefon=telefon_curat,
         )
 
         self.utilizatori[username_curat] = utilizator_nou

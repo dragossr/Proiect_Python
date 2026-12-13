@@ -16,6 +16,8 @@ class UtilizatorBancar:
         incercari_esuate: int = 0,
         blocat: bool = False,
         beneficiari_salvati: Optional[Dict[str, str]] = None,
+        email: str = "",
+        telefon: str = "",
     ):
         self.nume_complet = nume_complet.strip()
         self.username = username.strip().lower()
@@ -30,6 +32,15 @@ class UtilizatorBancar:
         self.beneficiari_salvati = (
             dict(beneficiari_salvati) if beneficiari_salvati is not None else {}
         )
+        self.email = email.strip().lower()
+        self.telefon = self.normalizeaza_telefon(telefon)
+
+    @staticmethod
+    def normalizeaza_telefon(telefon: str) -> str:
+        curat = telefon.strip()
+        for caracter in (" ", "-", ".", "(", ")"):
+            curat = curat.replace(caracter, "")
+        return curat
 
     @staticmethod
     def hash_parola(parola: str) -> str:
@@ -54,6 +65,8 @@ class UtilizatorBancar:
             "incercari_esuate": self.incercari_esuate,
             "blocat": self.blocat,
             "beneficiari_salvati": self.beneficiari_salvati,
+            "email": self.email,
+            "telefon": self.telefon,
         }
 
     @classmethod
@@ -70,4 +83,6 @@ class UtilizatorBancar:
             incercari_esuate=data.get("incercari_esuate", 0),
             blocat=data.get("blocat", False),
             beneficiari_salvati=data.get("beneficiari_salvati", {}),
+            email=data.get("email", ""),
+            telefon=data.get("telefon", ""),
         )
