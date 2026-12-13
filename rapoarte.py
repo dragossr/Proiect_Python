@@ -11,6 +11,10 @@ class RapoarteBancare:
         "RETRAGERE",
         "TRANSFER_TRIMIS",
         "TRANSFER_PRIMIT",
+        "PLATA_FACTURA",
+        "ECONOMII_DEPUNERE",
+        "ECONOMII_RETRAGERE",
+        "DOBANDA",
     }
 
     def __init__(self, fisier_date: str = "date_bancare.json"):
@@ -39,6 +43,8 @@ class RapoarteBancare:
         total_retrageri = 0.0
         total_transferuri_trimise = 0.0
         total_transferuri_primite = 0.0
+        total_facturi = 0.0
+        total_dobanda = 0.0
         cea_mai_mare = None
 
         for tranzactie in istoric:
@@ -53,22 +59,34 @@ class RapoarteBancare:
                 total_transferuri_trimise += suma
             elif tip == "TRANSFER_PRIMIT":
                 total_transferuri_primite += suma
+            elif tip == "PLATA_FACTURA":
+                total_facturi += suma
+            elif tip == "DOBANDA":
+                total_dobanda += suma
 
             if cea_mai_mare is None or suma > float(cea_mai_mare.get("suma", 0.0)):
                 cea_mai_mare = tranzactie
 
-        total_intrari = round(total_depuneri + total_transferuri_primite, 2)
-        total_iesiri = round(total_retrageri + total_transferuri_trimise, 2)
+        total_intrari = round(
+            total_depuneri + total_transferuri_primite + total_dobanda, 2
+        )
+        total_iesiri = round(
+            total_retrageri + total_transferuri_trimise + total_facturi, 2
+        )
 
         return {
             "nume_complet": utilizator.nume_complet,
             "iban": utilizator.iban,
             "sold_curent": round(utilizator.sold, 2),
+            "sold_economii": round(utilizator.sold_economii, 2),
+            "limita_zilnica": round(utilizator.limita_zilnica, 2),
             "numar_tranzactii": len(istoric),
             "total_depuneri": round(total_depuneri, 2),
             "total_retrageri": round(total_retrageri, 2),
             "total_transferuri_trimise": round(total_transferuri_trimise, 2),
             "total_transferuri_primite": round(total_transferuri_primite, 2),
+            "total_facturi": round(total_facturi, 2),
+            "total_dobanda": round(total_dobanda, 2),
             "total_intrari": total_intrari,
             "total_iesiri": total_iesiri,
             "flux_net": round(total_intrari - total_iesiri, 2),
@@ -81,6 +99,7 @@ class RapoarteBancare:
         tip: Optional[str] = None,
         data_start: Optional[str] = None,
         data_sfarsit: Optional[str] = None,
+        cautare: Optional[str] = None,
     ) -> List[Dict]:
         utilizator = self._obtine_utilizator(username)
         rezultat = list(utilizator.istoric)
@@ -92,10 +111,14 @@ class RapoarteBancare:
             rezultat = [t for t in rezultat if t.get("tip") == tip_curat]
 
         start_dt = self._parseaza_data(data_start).date() if data_start else None
-        sfarsit_dt = self._parseaza_data(data_sfarsit).date() if data_sfarsit else None
+        sfarsit_dt = (
+            self._parseaza_data(data_sfarsit).date() if data_sfarsit else None
+        )
 
         if start_dt and sfarsit_dt and start_dt > sfarsit_dt:
-            raise ValueError("Data de început nu poate fi după data de sfârșit.")
+            raise ValueError(
+                "Data de început nu poate fi după data de sfârșit."
+            )
 
         if start_dt or sfarsit_dt:
             filtrate = []
@@ -109,6 +132,16 @@ class RapoarteBancare:
                     continue
                 filtrate.append(tranzactie)
             rezultat = filtrate
+
+        if cautare is not None and cautare.strip():
+            termen = cautare.strip().lower()
+            rezultat = [
+                t
+                for t in rezultat
+                if termen in str(t.get("detalii", "")).lower()
+                or termen in str(t.get("tip", "")).lower()
+                or termen in str(t.get("suma", "")).lower()
+            ]
 
         return rezultat
 
@@ -130,11 +163,15 @@ class RapoarteBancare:
             f"Raport financiar - {sumar['nume_complet']}",
             f"IBAN: {sumar['iban']}",
             f"Sold curent: {sumar['sold_curent']:.2f} RON",
+            f"Sold economii: {sumar['sold_economii']:.2f} RON",
+            f"Limită zilnică: {sumar['limita_zilnica']:.2f} RON",
             f"Total tranzacții: {sumar['numar_tranzactii']}",
             f"Total depuneri: {sumar['total_depuneri']:.2f} RON",
             f"Total retrageri: {sumar['total_retrageri']:.2f} RON",
             f"Transferuri primite: {sumar['total_transferuri_primite']:.2f} RON",
             f"Transferuri trimise: {sumar['total_transferuri_trimise']:.2f} RON",
+            f"Plăți facturi: {sumar['total_facturi']:.2f} RON",
+            f"Dobândă câștigată: {sumar['total_dobanda']:.2f} RON",
             f"Total intrări: {sumar['total_intrari']:.2f} RON",
             f"Total ieșiri: {sumar['total_iesiri']:.2f} RON",
             f"Flux net: {sumar['flux_net']:.2f} RON",
