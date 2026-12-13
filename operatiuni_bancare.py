@@ -5,6 +5,8 @@ from utilizator import UtilizatorBancar
 
 
 class OperatiuniBancare:
+    TIPURI_IESIRI_ZILNICE = {"RETRAGERE", "TRANSFER_TRIMIS", "PLATA_FACTURA"}
+
     def __init__(self, fisier_date: str = "date_bancare.json"):
         self.fisier_date = fisier_date
 
@@ -53,6 +55,41 @@ class OperatiuniBancare:
             "sold_dupa": sold_dupa,
         }
 
+    def _calculeaza_iesiri_azi(self, utilizator: UtilizatorBancar) -> float:
+        azi = datetime.now().strftime("%Y-%m-%d")
+        total = 0.0
+        for tr in utilizator.istoric:
+            if (
+                str(tr.get("data", "")).startswith(azi)
+                and tr.get("tip") in self.TIPURI_IESIRI_ZILNICE
+            ):
+                total += float(tr.get("suma", 0.0))
+        return round(total, 2)
+
+    def _verifica_limita_zilnica(
+        self, utilizator: UtilizatorBancar, suma: float
+    ) -> None:
+        iesiri_azi = self._calculeaza_iesiri_azi(utilizator)
+        if round(iesiri_azi + suma, 2) > utilizator.limita_zilnica:
+            raise ValueError(
+                f"Limita zilnică de {utilizator.limita_zilnica:.2f} RON ar fi depășită."
+            )
+
+    def seteaza_limita_zilnica(
+        self, username: str, limita_noua: float
+    ) -> UtilizatorBancar:
+        limita_valida = self._valideaza_suma(limita_noua)
+        username_curat = username.strip().lower()
+        utilizatori = self._incarca_toti()
+
+        if username_curat not in utilizatori:
+            raise ValueError("Contul nu a fost găsit.")
+
+        utilizator = utilizatori[username_curat]
+        utilizator.limita_zilnica = limita_valida
+        self._salveaza_toti(utilizatori)
+        return utilizator
+
     def depunere(
         self, username: str, suma: float, detalii: str = "Depunere numerar"
     ) -> UtilizatorBancar:
@@ -67,7 +104,10 @@ class OperatiuniBancare:
         utilizator.sold = round(utilizator.sold + suma_valida, 2)
         utilizator.istoric.append(
             self._creeaza_tranzactie(
-                "DEPUNERE", suma_valida, detalii.strip() or "Depunere numerar", utilizator.sold
+                "DEPUNERE",
+                suma_valida,
+                detalii.strip() or "Depunere numerar",
+                utilizator.sold,
             )
         )
 
@@ -89,10 +129,15 @@ class OperatiuniBancare:
         if suma_valida > utilizator.sold:
             raise ValueError("Fonduri insuficiente.")
 
+        self._verifica_limita_zilnica(utilizator, suma_valida)
+
         utilizator.sold = round(utilizator.sold - suma_valida, 2)
         utilizator.istoric.append(
             self._creeaza_tranzactie(
-                "RETRAGERE", suma_valida, detalii.strip() or "Retragere numerar", utilizator.sold
+                "RETRAGERE",
+                suma_valida,
+                detalii.strip() or "Retragere numerar",
+                utilizator.sold,
             )
         )
 
@@ -125,6 +170,8 @@ class OperatiuniBancare:
         if suma_valida > expeditor.sold:
             raise ValueError("Fonduri insuficiente pentru transfer.")
 
+        self._verifica_limita_zilnica(expeditor, suma_valida)
+
         descriere = detalii.strip() or "Transfer bancar"
 
         expeditor.sold = round(expeditor.sold - suma_valida, 2)
@@ -149,6 +196,48 @@ class OperatiuniBancare:
 
         self._salveaza_toti(utilizatori)
         return expeditor
+
+    def plata_factura(
+        self,
+        username: str,
+        furnizor: str,
+        suma: float,
+        cod_client: str = "",
+    ) -> UtilizatorBancar:
+        suma_valida = self._valideaza_suma(suma)
+        furnizor_curat = furnizor.strip()
+        if not furnizor_curat:
+            raise ValueError("Furnizorul este obligatoriu.")
+
+        username_curat = username.strip().lower()
+        utilizatori = self._incarca_toti()
+
+        if username_curat not in utilizatori:
+            raise ValueError("Contul nu a fost găsit.")
+
+        utilizator = utilizatori[username_curat]
+
+        if suma_valida > utilizator.sold:
+            raise ValueError("Fonduri insuficiente pentru plata facturii.")
+
+        self._verifica_limita_zilnica(utilizator, suma_valida)
+
+        detalii = f"Factură {furnizor_curat}"
+        if cod_client.strip():
+            detalii += f" (Cod: {cod_client.strip()})"
+
+        utilizator.sold = round(utilizator.sold - suma_valida, 2)
+        utilizator.istoric.append(
+            self._creeaza_tranzactie(
+                "PLATA_FACTURA",
+                suma_valida,
+                detalii,
+                utilizator.sold,
+            )
+        )
+
+        self._salveaza_toti(utilizatori)
+        return utilizator
 
     def obtine_sold(self, username: str) -> float:
         username_curat = username.strip().lower()
