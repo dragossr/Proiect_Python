@@ -1,0 +1,15 @@
+{
+    "dragossr": {
+        "nume_complet": "Raileanu Dragos - Iulian",
+        "username": "dragossr",
+        "parola": "ad145551c8a895028cf27d66d31fd7bb145095c14e3b888cde1b51bc61990842",
+        "iban": "RO47SIMU6032417240257015",
+        "sold": 1e+18,
+        "istoric": [],
+        "sold_economii": 0.0,
+        "limita_zilnica": 5000.0,
+        "incercari_esuate": 0,
+        "blocat": false,
+        "beneficiari_salvati": {}
+    }
+}
