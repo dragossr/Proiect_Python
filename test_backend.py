@@ -239,6 +239,47 @@ class TestBackendBancar(unittest.TestCase):
             randuri = list(csv.DictReader(f))
         self.assertEqual(len(randuri), 4)
 
+    def test_login_cu_username_email_si_telefon(self):
+        self.admin.sign_up(
+            "Ion Popescu",
+            "ionp",
+            "parola123",
+            200.0,
+            email="ion@masterbank.ro",
+            telefon="0712 345 678",
+        )
+
+        with self.assertRaises(ValueError):
+            self.admin.sign_up(
+                "Alt Cont",
+                "altul",
+                "parola123",
+                0.0,
+                email="alt@masterbank.ro",
+                telefon="0712345678",
+            )
+
+        with self.assertRaises(ValueError):
+            self.admin.sign_up(
+                "Alt Cont",
+                "altul2",
+                "parola123",
+                0.0,
+                email="alt2@masterbank.ro",
+                telefon="12345",
+            )
+
+        u1 = self.auth.login("ionp", "parola123")
+        self.assertEqual(u1.username, "ionp")
+        self.auth.logout()
+
+        u2 = self.auth.login("ION@MASTERBANK.RO", "parola123")
+        self.assertEqual(u2.username, "ionp")
+        self.auth.logout()
+
+        u3 = self.auth.login("0712-345-678", "parola123")
+        self.assertEqual(u3.username, "ionp")
+
 
 if __name__ == "__main__":
     unittest.main()
