@@ -4,7 +4,7 @@
         "username": "dragossr",
         "parola": "ad145551c8a895028cf27d66d31fd7bb145095c14e3b888cde1b51bc61990842",
         "iban": "RO47SIMU6032417240257015",
-        "sold": 9.999999978544986e+17,
+        "sold": 9.999999978544991e+17,
         "istoric": [
             {
                 "data": "2026-12-13 22:54:32",
@@ -124,6 +124,13 @@
                 "suma": 100000000.0,
                 "detalii": "Retragere numerar",
                 "sold_dupa": 9.999999978544986e+17
+            },
+            {
+                "data": "2026-12-15 17:12:56",
+                "tip": "TRANSFER_PRIMIT",
+                "suma": 500.0,
+                "detalii": "De la sxt (RO36MSTR2275431832698707) - Pt zilele de luni",
+                "sold_dupa": 9.999999978544991e+17
             }
         ],
         "sold_economii": 306302300.79,
@@ -154,7 +161,7 @@
         "username": "rrs",
         "parola": "caff571f4d50251d2e297d02acc35cf2f034913d7de18946d6aee8fa499ea12b",
         "iban": "RO36MSTR2275431832698707",
-        "sold": 11094.0,
+        "sold": 13594.0,
         "istoric": [
             {
                 "data": "2026-12-15 15:50:51",
@@ -197,9 +204,65 @@
                 "suma": 1000.0,
                 "detalii": "Depunere numerar",
                 "sold_dupa": 11094.0
+            },
+            {
+                "data": "2026-12-15 17:12:56",
+                "tip": "TRANSFER_TRIMIS",
+                "suma": 500.0,
+                "detalii": "Către Raileanu Dragos - Iulian (RO47SIMU6032417240257015) - Pt zilele de luni",
+                "sold_dupa": 10594.0
+            },
+            {
+                "data": "2026-12-15 17:13:07",
+                "tip": "ECONOMII_DEPUNERE",
+                "suma": 3000.0,
+                "detalii": "Transfer către economii (Sold economii: 3000.00 RON)",
+                "sold_dupa": 7594.0
+            },
+            {
+                "data": "2026-12-15 17:13:10",
+                "tip": "DOBANDA",
+                "suma": 12.5,
+                "detalii": "Dobândă lunară 5.0%/an (Sold economii: 3012.50 RON)",
+                "sold_dupa": 7594.0
+            },
+            {
+                "data": "2026-12-15 17:13:15",
+                "tip": "DOBANDA",
+                "suma": 12.55,
+                "detalii": "Dobândă lunară 5.0%/an (Sold economii: 3025.05 RON)",
+                "sold_dupa": 7594.0
+            },
+            {
+                "data": "2026-12-15 17:13:31",
+                "tip": "DEPUNERE",
+                "suma": 40000.0,
+                "detalii": "Depunere numerar",
+                "sold_dupa": 47594.0
+            },
+            {
+                "data": "2026-12-15 17:13:40",
+                "tip": "ECONOMII_DEPUNERE",
+                "suma": 34000.0,
+                "detalii": "Transfer către economii (Sold economii: 37025.05 RON)",
+                "sold_dupa": 13594.0
+            },
+            {
+                "data": "2026-12-15 17:13:41",
+                "tip": "DOBANDA",
+                "suma": 154.27,
+                "detalii": "Dobândă lunară 5.0%/an (Sold economii: 37179.32 RON)",
+                "sold_dupa": 13594.0
+            },
+            {
+                "data": "2026-12-15 17:13:44",
+                "tip": "DOBANDA",
+                "suma": 154.91,
+                "detalii": "Dobândă lunară 5.0%/an (Sold economii: 37334.23 RON)",
+                "sold_dupa": 13594.0
             }
         ],
-        "sold_economii": 0.0,
+        "sold_economii": 37334.23,
         "limita_zilnica": 5000.0,
         "incercari_esuate": 0,
         "blocat": false,
