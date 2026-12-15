@@ -154,7 +154,7 @@
         "username": "rrs",
         "parola": "caff571f4d50251d2e297d02acc35cf2f034913d7de18946d6aee8fa499ea12b",
         "iban": "RO36MSTR2275431832698707",
-        "sold": 10094.0,
+        "sold": 11094.0,
         "istoric": [
             {
                 "data": "2026-12-15 15:50:51",
@@ -190,6 +190,13 @@
                 "suma": 100.0,
                 "detalii": "Factură Chirie",
                 "sold_dupa": 10094.0
+            },
+            {
+                "data": "2026-12-15 17:02:58",
+                "tip": "DEPUNERE",
+                "suma": 1000.0,
+                "detalii": "Depunere numerar",
+                "sold_dupa": 11094.0
             }
         ],
         "sold_economii": 0.0,
