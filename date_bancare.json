@@ -4,7 +4,7 @@
         "username": "dragossr",
         "parola": "ad145551c8a895028cf27d66d31fd7bb145095c14e3b888cde1b51bc61990842",
         "iban": "RO47SIMU6032417240257015",
-        "sold": 9.999999979544986e+17,
+        "sold": 9.999999978544986e+17,
         "istoric": [
             {
                 "data": "2026-12-13 22:54:32",
@@ -117,6 +117,13 @@
                 "suma": 1270963.9,
                 "detalii": "Dobândă lunară 5.0%/an (Sold economii: 306302300.79 RON)",
                 "sold_dupa": 9.999999979544986e+17
+            },
+            {
+                "data": "2026-12-15 15:53:42",
+                "tip": "RETRAGERE",
+                "suma": 100000000.0,
+                "detalii": "Retragere numerar",
+                "sold_dupa": 9.999999978544986e+17
             }
         ],
         "sold_economii": 306302300.79,
