@@ -126,5 +126,71 @@
         "beneficiari_salvati": {},
         "email": "",
         "telefon": ""
+    },
+    "rares": {
+        "nume_complet": "sxt",
+        "username": "rares",
+        "parola": "d003e437cf215114ac72479b931ff68f194745bbc0a7d618e0a82d513b6b6819",
+        "iban": "RO88MSTR7992678250808436",
+        "sold": 6914.37,
+        "istoric": [],
+        "sold_economii": 0.0,
+        "limita_zilnica": 5000.0,
+        "incercari_esuate": 1,
+        "blocat": false,
+        "beneficiari_salvati": {},
+        "email": "sxt@gmail.com",
+        "telefon": "0746309821"
+    },
+    "rrs": {
+        "nume_complet": "sxt",
+        "username": "rrs",
+        "parola": "caff571f4d50251d2e297d02acc35cf2f034913d7de18946d6aee8fa499ea12b",
+        "iban": "RO36MSTR2275431832698707",
+        "sold": 10094.0,
+        "istoric": [
+            {
+                "data": "2026-12-15 15:50:51",
+                "tip": "DEPUNERE",
+                "suma": 1000.0,
+                "detalii": "Depunere numerar",
+                "sold_dupa": 7194.0
+            },
+            {
+                "data": "2026-12-15 15:50:53",
+                "tip": "DEPUNERE",
+                "suma": 1000.0,
+                "detalii": "Depunere numerar",
+                "sold_dupa": 8194.0
+            },
+            {
+                "data": "2026-12-15 15:50:56",
+                "tip": "DEPUNERE",
+                "suma": 1000.0,
+                "detalii": "Depunere numerar",
+                "sold_dupa": 9194.0
+            },
+            {
+                "data": "2026-12-15 15:51:00",
+                "tip": "DEPUNERE",
+                "suma": 1000.0,
+                "detalii": "Depunere numerar",
+                "sold_dupa": 10194.0
+            },
+            {
+                "data": "2026-12-15 15:51:16",
+                "tip": "PLATA_FACTURA",
+                "suma": 100.0,
+                "detalii": "Factură Chirie",
+                "sold_dupa": 10094.0
+            }
+        ],
+        "sold_economii": 0.0,
+        "limita_zilnica": 5000.0,
+        "incercari_esuate": 0,
+        "blocat": false,
+        "beneficiari_salvati": {},
+        "email": "sxt1@gmail.com",
+        "telefon": "0712345689"
     }
 }
